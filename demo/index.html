@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ทดลองตรวจงวดเงินเดือนจากข้อมูลสมมติ พร้อมเทียบสูตร ฐานคำนวณ และสลิป">
+  <meta name="theme-color" content="#10332e">
+  <link rel="icon" href="data:,">
+  <title>PayrollSystem · ลองคำนวณและตรวจสลิป</title>
+  <link rel="stylesheet" href="./demo.css">
+  <script type="module" src="./demo.js"></script>
+</head>
+<body>
+  <main id="login" class="login">
+    <div class="login-inner">
+      <a class="brand brand-light" href="https://github.com/Phurinat23/Data-Analysis-Portfolio/tree/main/payroll-system#readme">
+        <span class="brand-mark" aria-hidden="true">P</span><span>PayrollSystem</span>
+      </a>
+      <h1>ลองคำนวณเงินเดือน<br>และตรวจสลิป</h1>
+      <p>ฝึกกับงวดสมมติ DEMO-202601 ตรวจวันทำงานและ OT เลือกฐานหัก แล้วเทียบยอดกับสลิปจากระบบ</p>
+      <p><a href="./workspace/">ลองนำเข้าจาก Google Sheets ในอีกงวดฝึก</a></p>
+      <form id="login-form" class="login-form">
+        <label for="demo-code">รหัสเข้าเดโม</label>
+        <div class="login-control">
+          <input id="demo-code" name="code" type="text" required autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="demo-hint login-message">
+          <button type="submit" class="button primary">เข้าเดโม <span aria-hidden="true">→</span></button>
+        </div>
+        <p id="demo-hint">ใช้รหัส <code>PAYROLL-DEMO</code> · ข้อมูลสมมติ</p>
+        <p id="login-message" class="message" role="alert" hidden></p>
+      </form>
+    </div>
+  </main>
+
+  <div id="workspace" class="workspace" hidden>
+    <aside class="sidebar">
+      <a class="brand brand-light" href="https://github.com/Phurinat23/Data-Analysis-Portfolio/tree/main/payroll-system#readme">
+        <span class="brand-mark" aria-hidden="true">P</span><span>PayrollSystem</span>
+      </a>
+      <nav class="steps" aria-label="ขั้นตอนเดินเงินเดือน">
+        <button type="button" data-step="input" aria-current="step"><span class="step-number" aria-hidden="true">1</span> ลงข้อมูลและตรวจ</button>
+        <button type="button" data-step="calculate" disabled><span class="step-number" aria-hidden="true">2</span> คำนวณและเทียบยอด</button>
+        <button type="button" data-step="slip" disabled><span class="step-number" aria-hidden="true">3</span> สลิปและปิดงวด</button>
+        <button type="button" data-step="integrity"><span class="step-number" aria-hidden="true">4</span> ตรวจความถูกต้อง</button>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="https://github.com/Phurinat23/Data-Analysis-Portfolio/blob/main/docs/case-study.md">อ่านกรณีศึกษา <span aria-hidden="true">↗</span></a>
+        <button id="sign-out" type="button">ออกจากเดโม</button>
+      </div>
+    </aside>
+
+    <main class="content" id="main">
+      <header class="period-header">
+        <div>
+          <p class="eyebrow">งวดรายเดือน · DEMO-202601</p>
+          <h1 id="period-title" tabindex="-1">มกราคม 2569</h1>
+          <p>1–31 มกราคม 2569 <span class="separator">·</span> สาขาสมมติ A</p>
+        </div>
+        <span class="tag">ข้อมูลสมมติ</span>
+      </header>
+      <div class="context-bar">
+        <div><strong>DEMO-001</strong><span>พนักงานสมมติ A</span></div>
+        <div><strong id="period-status">รอลงข้อมูล</strong><span>สถานะงวด</span></div>
+        <div><strong>25,000.00</strong><span>เงินเดือนตามงวด</span></div>
+      </div>
+      <p id="workspace-status" class="sr-only" role="status"></p>
+
+      <section class="panel" data-panel="input">
+        <div class="panel-heading">
+          <div><h2 tabindex="-1">ตรวจวันทำงานและ OT</h2><p>ใช้ไฟล์ตัวอย่างของงวดนี้เพื่อเทียบกับรายการที่จะคำนวณ</p></div>
+          <a class="button secondary" href="./files/attendance.csv" download>ดาวน์โหลด CSV</a>
+        </div>
+        <div class="upload-box">
+          <div><strong>ข้อมูลเวลาเข้าทำงาน</strong><p>โหลดไฟล์ตัวอย่าง หรือดาวน์โหลดแล้วเลือกไฟล์กลับเข้ามา</p></div>
+          <div class="actions">
+            <button type="button" class="button secondary" id="choose-file">เลือก CSV</button>
+            <input id="attendance-file" type="file" accept=".csv,text/csv" hidden>
+            <button type="button" class="button primary" id="load-sample">โหลดข้อมูลตัวอย่าง</button>
+          </div>
+        </div>
+        <p id="import-message" class="message" role="status" hidden></p>
+        <div id="attendance-table" class="table-wrap" hidden>
+          <table>
+            <caption class="sr-only">รายการตรวจวันทำงานและโอที</caption>
+            <thead><tr><th scope="col">รหัสพนักงาน</th><th scope="col">วันทำงาน</th><th scope="col">OT 1.5 เท่า</th><th scope="col">ผลตรวจ</th></tr></thead>
+            <tbody><tr><th scope="row">DEMO-001</th><td>18 วัน</td><td>6 ชั่วโมง</td><td><span class="status-ok">ตรงกับงวด</span></td></tr></tbody>
+          </table>
+        </div>
+        <footer class="panel-footer">
+          <span>ตรวจรหัสพนักงาน วันทำงาน และชั่วโมง OT ก่อนยืนยัน</span>
+          <button type="button" class="button primary" id="review-input" disabled>ยืนยันข้อมูลและไปคำนวณ <span aria-hidden="true">→</span></button>
+        </footer>
+      </section>
+
+      <section class="panel" data-panel="calculate" hidden>
+        <div class="panel-heading"><div><h2 tabindex="-1">คำนวณและเทียบยอด</h2><p>เปลี่ยนตัวเลือกเพื่อดูผลของฐานคำนวณ โดยใช้ผลจากเคสทดสอบของระบบ</p></div></div>
+        <div class="rule-grid">
+          <fieldset>
+            <legend>ค่าเดินทาง 18 วัน × 120 บาท</legend>
+            <p>เลือกว่าจะรวมค่าเดินทาง 2,160.00 บาทในฐานใด</p>
+            <label><input type="checkbox" id="include-tax" checked> รวมในฐานภาษี</label>
+            <label><input type="checkbox" id="include-sso"> รวมในฐานประกันสังคม</label>
+          </fieldset>
+          <fieldset>
+            <legend>รายการหัก 2%</legend>
+            <p>เลือกยอดที่นำมาบวกก่อนคูณ 2%</p>
+            <label><input type="checkbox" id="base-salary" checked> เงินเดือน</label>
+            <label><input type="checkbox" id="base-travel" checked> ค่าเดินทาง</label>
+            <p class="message" id="basis-message" role="status" hidden>เลือกฐานรายการหักอย่างน้อยหนึ่งรายการ</p>
+          </fieldset>
+        </div>
+        <div id="calculation-breakdown" class="comparison">
+          <div class="table-wrap">
+            <table>
+              <caption>เทียบรายการคำนวณ <small>บาท</small></caption>
+              <thead><tr><th scope="col">รายการ</th><th scope="col">ที่มาของยอด</th><th scope="col" class="money">ยอด</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">เงินเดือน</th><td>ค่าจ้างที่เก็บในงวด</td><td class="money">25,000.00</td></tr>
+                <tr><th scope="row">OT 1.5 เท่า</th><td>25,000 ÷ 30 ÷ 8 × 1.5 × 6</td><td class="money" data-value="ot"></td></tr>
+                <tr><th scope="row">ค่าเดินทาง</th><td>18 × 120</td><td class="money" data-value="travel"></td></tr>
+                <tr class="subtotal"><th scope="row">รายรับรวม</th><td></td><td class="money" data-value="gross"></td></tr>
+                <tr><th scope="row">รายการหัก 2%</th><td><span data-value="deductionBasis"></span> × 2%</td><td class="money" data-value="customDeduction"></td></tr>
+                <tr><th scope="row">ประกันสังคม</th><td>ฐานก่อนใช้เพดาน <span data-value="ssoBasis"></span></td><td class="money" data-value="sso"></td></tr>
+                <tr><th scope="row">ภาษีหัก ณ ที่จ่าย</th><td>เงินได้ที่เข้าฐานงวดนี้ <span data-value="taxBasis"></span></td><td class="money" data-value="tax"></td></tr>
+                <tr class="subtotal"><th scope="row">ยอดหักรวม</th><td></td><td class="money" data-value="totalDeductions"></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="net-box"><span>เงินได้สุทธิ</span><strong data-value="net"></strong><small>ยอดรายรับรวม − ยอดหักรวม</small></div>
+        </div>
+        <footer class="panel-footer">
+          <button type="button" class="button secondary" id="reset-policy">คืนค่ากรณีอ้างอิง</button>
+          <button type="button" class="button primary" id="review-result" disabled>ยืนยันผลและไปสลิป <span aria-hidden="true">→</span></button>
+        </footer>
+      </section>
+
+      <section class="panel" data-panel="slip" hidden>
+        <div class="panel-heading"><div><h2 tabindex="-1">ตรวจสลิปก่อนปิดงวด</h2><p>พนักงานสมมติ A · DEMO-001</p></div></div>
+        <dl class="summary-strip">
+          <div><dt>รายรับรวม</dt><dd id="slip-gross"></dd></div>
+          <div><dt>รายการหักรวม</dt><dd id="slip-deductions"></dd></div>
+          <div><dt>เงินได้สุทธิ</dt><dd id="slip-net"></dd></div>
+        </dl>
+        <div class="document-card">
+          <div><strong>สลิป PDF ของกรณีอ้างอิง</strong><p id="pdf-note"></p></div>
+          <a class="button secondary" href="./files/payslip-demo.pdf" target="_blank" rel="noopener">เปิดสลิป PDF <span aria-hidden="true">↗</span></a>
+        </div>
+        <footer class="panel-footer">
+          <span id="close-message" role="status">ผลผ่านการตรวจแล้ว</span>
+          <button type="button" class="button primary" id="close-period">ปิดงวดตัวอย่าง</button>
+        </footer>
+      </section>
+
+      <section class="panel" data-panel="integrity" hidden>
+        <div class="panel-heading"><div><h2 tabindex="-1">ตรวจความถูกต้องหลังข้อมูลเปลี่ยน</h2><p>ลองเหตุการณ์จำลองในเบราว์เซอร์ แล้วเปิดหลักฐานทดสอบ SQL ของระบบ</p></div></div>
+        <article class="check-card">
+          <h3>ค่าจ้างรายงวด · เปลี่ยนอัตราเฉพาะงวดใหม่</h3>
+          <p>ค่าเดินทางใช้วันทำงานเท่ากันที่ 18 วัน</p>
+          <dl class="summary-strip two-up">
+            <div><dt>งวดเดิม · 120 บาทต่อวัน</dt><dd>2,160.00 บาท</dd></div>
+            <div><dt>งวดใหม่ · 150 บาทต่อวัน</dt><dd id="new-period-travel">—</dd></div>
+          </dl>
+        </article>
+        <article class="check-card">
+          <h3>HR คนเดียวเปิดงานสองแท็บ · ตรวจเลขรุ่นก่อนบันทึก</h3>
+          <p>แท็บ A และ B เปิดรายการเดียวกันจากรุ่น 7 ให้บันทึกจาก A ก่อน แล้วลองบันทึกจาก B การตรวจเลขรุ่นนี้ใช้ได้เมื่อมีคนมารับช่วงงานด้วย</p>
+          <div class="actions">
+            <button type="button" class="button secondary" id="save-a">บันทึกจาก A</button>
+            <button type="button" class="button secondary" id="save-b" disabled>ลองบันทึกจาก B</button>
+            <button type="button" class="button plain" id="reset-conflict">เริ่มใหม่</button>
+          </div>
+          <p id="conflict-message" class="callout" role="status">เลขรุ่นปัจจุบัน 7</p>
+        </article>
+        <article class="check-card">
+          <h3>กู้ข้อมูลรายสาขา · ใส่คืนเฉพาะรายการที่หาย</h3>
+          <p>สาขา A ขาดรายการ OT หนึ่งรายการ สำเนามีข้อมูลของทั้งสองสาขา</p>
+          <div class="table-wrap">
+            <table>
+              <caption class="sr-only">ข้อมูลก่อนและหลังกู้คืนจำลอง</caption>
+              <thead><tr><th scope="col">สาขา</th><th scope="col">ก่อนกู้</th><th scope="col">หลังการกู้จำลอง</th></tr></thead>
+              <tbody><tr><th scope="row">A</th><td>ขาด OT 6 ชั่วโมง</td><td id="restore-a">—</td></tr>
+              <tr><th scope="row">B</th><td>OT 4 ชั่วโมง</td><td id="restore-b">—</td></tr></tbody>
+            </table>
+          </div>
+          <div class="actions">
+            <button type="button" class="button secondary" id="preview-recovery">ดูรายการก่อนกู้</button>
+            <button type="button" class="button primary" id="run-recovery" disabled>ยืนยันกู้เฉพาะ A</button>
+            <button type="button" class="button plain" id="reset-recovery">เริ่มใหม่</button>
+          </div>
+          <p id="recovery-message" class="callout" role="status">ยังไม่มีการกู้</p>
+        </article>
+      </section>
+      <footer class="page-footer">เดโมใช้ผลคำนวณจากเคสทดสอบ <a href="./files/calculation-results.json">ดูชุดผลคำนวณ</a> · <a href="./workspace/">ลองนำเข้าจาก Google Sheets</a></footer>
+    </main>
+  </div>
+</body>
+</html>

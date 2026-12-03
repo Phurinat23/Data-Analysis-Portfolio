@@ -1,0 +1,83 @@
+{
+  "revision": "987b124f4bcc06a1cd7a6e77e92a59526bfc7902",
+  "unitTestsPassed": 653,
+  "productionDatabaseContacted": false,
+  "concurrency": {
+    "passed": 18,
+    "checks": [
+      "migration installs and can be run again",
+      "employee creation commits core, bank, contact, address and wage together",
+      "stale employee edits, foreign sites and partial failures cannot overwrite stored data",
+      "opening failures roll back the period, scopes, employees and attendance together",
+      "period creation checks current employee revisions and scope; duplicate opening cannot create a second period",
+      "payroll batch rolls back every row if one row is stale or belongs to another site",
+      "reviewers cannot approve inputs from an old browser draft",
+      "database prevents duplicate calculations and editing during calculation",
+      "results, components and run status commit together; stale or wrong-scope results roll back",
+      "reviewers approve only the exact calculated result they inspected",
+      "period locking verifies the latest reviewed results in one transaction",
+      "resetting a password revokes existing sessions atomically",
+      "privileged writes are unavailable to browser database roles",
+      "wage adjustment uses exact decimals and cannot create overlapping histories from a stale form",
+      "closed snapshots stay immutable; authorized reopening refreshes wages and clears approval atomically",
+      "sensitive identifiers, SSO exemptions and tax profiles commit with scope and revision checks",
+      "resignation commits the employee status, date and history together",
+      "restoring a checkpoint cannot reuse a revision from an old browser draft"
+    ]
+  },
+  "scopedRecovery": {
+    "passed": 33,
+    "checks": [
+      "install_rejects_missing_branch_dependency",
+      "shared_installer_contains_branch_engine_and_scoped_guards",
+      "installation_is_additive_and_idempotent",
+      "only_authorized_branches_are_listed",
+      "global_counts_and_private_labels_not_exposed",
+      "direct_out_of_scope_preview_denied",
+      "preview_finds_missing_ot_and_keeps_changed_values",
+      "stale_or_forged_preview_token_denied",
+      "missing_ot_restored_in_real_transaction",
+      "changed_current_employee_preserved",
+      "other_branch_and_new_rows_unchanged",
+      "safety_copy_does_not_disclose_database_totals",
+      "restored_payroll_requires_recalculation_and_reports_affected_period",
+      "audit_is_bound_to_authenticated_account_id",
+      "scope_revocation_after_preview_denied_at_commit",
+      "restore_permission_revocation_denied_at_commit",
+      "moved_employee_cannot_revive_old_branch_records",
+      "multi_branch_hr_sees_both_assigned_scopes",
+      "custom_page_action_required_for_restore",
+      "custom_action_grant_enables_scoped_restore",
+      "failed_restore_rolls_back_rows_and_safety_point",
+      "deleted_employee_and_related_payroll_restore_together",
+      "missing_shared_reference_cannot_be_revived_by_branch_hr",
+      "reassigned_branch_identity_is_rechecked",
+      "expired_role_assignment_cannot_recover",
+      "suspended_account_cannot_recover",
+      "scheduled_vault_capture_defers_while_calculation_is_running",
+      "vault_captures_an_explicit_snapshot_timestamp",
+      "vault_preview_reports_missing_branch_without_persisting_archive",
+      "vault_confirmation_cannot_restore_a_different_scope_or_stale_plan",
+      "vault_archive_restores_only_selected_branch_and_adds_safety_backup",
+      "vault_snapshot_api_is_trusted_worker_only",
+      "public_database_roles_cannot_impersonate_actor"
+    ]
+  },
+  "productionFrontendSynthetic": {
+    "passed": 12,
+    "checks": [
+      "invalid_extra_items_response_cannot_hide_main_payroll_table",
+      "formula_bases_null_cannot_hide_main_table",
+      "formula_bases_object_cannot_hide_main_table",
+      "formula_item_bases_string_cannot_hide_main_table",
+      "extra_items_retry_recovers_without_hiding_rows",
+      "opening_and_cancelling_inline_edit_keeps_table_and_original_value",
+      "display_shift_pay",
+      "display_shirt_fee",
+      "display_ot1_5",
+      "search_and_clear_show_expected_employee_rows",
+      "every_employee_is_visible_across_pages_and_page_sizes",
+      "no_runtime_error_or_business_write"
+    ]
+  }
+}

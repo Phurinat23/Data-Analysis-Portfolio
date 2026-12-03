@@ -1,0 +1,83 @@
+.portfolio {
+  width: min(100% - 2.5rem, 72rem);
+  margin-inline: auto;
+}
+
+.portfolio-header {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: center;
+  padding-block: clamp(2.75rem, 8vw, 7rem) clamp(2.25rem, 6vw, 4.5rem);
+}
+
+.portfolio-heading h1 {
+  font-size: clamp(2.125rem, 4.5vw, 4rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.portfolio-heading p {
+  max-inline-size: 50ch;
+  margin: 1.125rem 0 1.5rem;
+  color: var(--muted);
+}
+
+.portfolio-preview {
+  min-width: 0;
+  margin: 0;
+}
+
+.portfolio-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+}
+
+.portfolio-preview figcaption {
+  margin-top: .5rem;
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.case-studies ul {
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.case-studies li {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr);
+  gap: .35rem 1rem;
+  align-items: baseline;
+  padding: 1.125rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.case-studies a,
+.portfolio-footer a {
+  text-underline-offset: .18em;
+}
+
+.case-studies p {
+  color: var(--muted);
+}
+
+.portfolio-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.5rem;
+  padding: 1.125rem 0 2.5rem;
+  border-top: 1px solid var(--line);
+  font-size: .875rem;
+}
+
+@media (max-width: 46rem) {
+  .portfolio-header,
+  .case-studies li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
